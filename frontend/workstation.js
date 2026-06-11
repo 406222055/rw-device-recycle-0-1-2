@@ -73,13 +73,19 @@ function taskCard(device, type) {
   const priorityLabel = priorityLabels[priority] || "中优先级";
 
   let actions = "";
+  let assignedInfo = "";
+
   if (type === "available") {
+    if (device.assignedTo) {
+      assignedInfo = `<div class="ws-task-assigned">⏳ 已被 ${device.assignedTo} 领取</div>`;
+    }
     actions = `
       <div class="ws-task-actions">
-        <button class="ws-task-btn primary" data-action="claim" data-id="${device.id}">领取任务</button>
+        <button class="ws-task-btn primary" data-action="claim" data-id="${device.id}" ${device.assignedTo ? "disabled" : ""}>${device.assignedTo ? "已被领取" : "领取任务"}</button>
       </div>
     `;
   } else if (type === "myTasks") {
+    assignedInfo = `<div class="ws-task-assigned mine">✅ 我正在处理</div>`;
     actions = `
       <div class="ws-task-actions">
         <button class="ws-task-btn primary" data-action="process" data-id="${device.id}">开始质检</button>
@@ -93,6 +99,9 @@ function taskCard(device, type) {
       </div>
     `;
   } else if (type === "toHandover") {
+    if (device.assignedTo) {
+      assignedInfo = `<div class="ws-task-assigned">⏳ ${device.assignedTo} 质检中</div>`;
+    }
     actions = `
       <div class="ws-task-actions">
         <button class="ws-task-btn primary" data-action="handover" data-id="${device.id}">查看详情</button>
@@ -108,6 +117,7 @@ function taskCard(device, type) {
       </div>
       <div class="ws-task-category">${category} · ${device.brand} ${device.model}</div>
       <div class="ws-task-device-name">客户：${device.ownerName}</div>
+      ${assignedInfo}
       <div class="ws-task-meta">
         <span class="ws-task-time">🕐 ${dateText(device.createdAt)}</span>
         <span>预期价 ￥${Number(device.expectedPrice || 0).toLocaleString()}</span>
@@ -211,8 +221,18 @@ async function releaseTask(id) {
   }
 }
 
-function openDeviceDetail(id, action) {
-  const url = `./index.html?deviceId=${id}&action=${action}`;
+function openDeviceDetail(id, action, deviceData) {
+  const params = new URLSearchParams();
+  params.set("deviceId", id);
+  params.set("action", action);
+  if (state.role === "inspector" && state.inspectorName) {
+    params.set("inspector", state.inspectorName);
+  }
+  if (deviceData) {
+    if (deviceData.status) params.set("status", deviceData.status);
+    if (deviceData.assignedTo) params.set("fromWorkstation", "1");
+  }
+  const url = `./index.html?${params.toString()}`;
   window.open(url, "_blank");
 }
 
@@ -237,13 +257,35 @@ function handleCardClick(event) {
       case "process":
       case "store":
       case "handover":
-        openDeviceDetail(deviceId, action);
+        const device = findDeviceInState(deviceId);
+        openDeviceDetail(deviceId, action, device);
         break;
     }
     return;
   }
 
-  openDeviceDetail(deviceId, state.role === "receiver" ? "view" : "process");
+  const device = findDeviceInState(deviceId);
+  const defaultAction = determineDefaultAction(device);
+  openDeviceDetail(deviceId, defaultAction, device);
+}
+
+function findDeviceInState(deviceId) {
+  if (!state.data) return null;
+  const allDevices = [
+    ...(state.data.toStore || []),
+    ...(state.data.toHandover || []),
+    ...(state.data.myTasks || []),
+    ...(state.data.available || [])
+  ];
+  return allDevices.find((d) => d.id === deviceId) || null;
+}
+
+function determineDefaultAction(device) {
+  if (!device) return state.role === "receiver" ? "view" : "process";
+  if (device.status === "received") return "process";
+  if (device.status === "recycled") return "store";
+  if (device.status === "quoted") return "decision";
+  return "view";
 }
 
 function switchRole(role) {

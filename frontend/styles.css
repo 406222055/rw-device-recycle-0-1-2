@@ -536,6 +536,30 @@ textarea:focus {
   opacity: 1;
 }
 
+.form-highlight {
+  border: 2px solid #16a34a;
+  border-radius: 10px;
+  padding: 14px;
+  background: #f0fdf4;
+  animation: highlightPulse 2s ease-out;
+}
+
+@keyframes highlightPulse {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4); }
+  50% { box-shadow: 0 0 0 10px rgba(22, 163, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+
+.action-hint {
+  background: #fef9c3;
+  border-left: 3px solid #eab308;
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #713f12;
+}
+
 @media (max-width: 1180px) {
   .app-shell,
   .content-grid {

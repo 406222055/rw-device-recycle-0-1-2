@@ -408,9 +408,25 @@ function claimTask(device, inspectorName) {
   const nowTs = Date.now();
   const existingLock = claimLocks.get(device.id);
 
+  if (device.assignedTo && device.assignedTo !== inspectorName) {
+    if (existingLock && nowTs - existingLock.timestamp < CLAIM_TIMEOUT_MS) {
+      const error = new Error(`该设备已被 ${device.assignedTo} 领取，请选择其他任务`);
+      error.status = 409;
+      throw error;
+    }
+    if (!existingLock && device.claimedAt) {
+      const claimedTs = new Date(device.claimedAt).getTime();
+      if (nowTs - claimedTs < CLAIM_TIMEOUT_MS) {
+        const error = new Error(`该设备已被 ${device.assignedTo} 领取，请选择其他任务`);
+        error.status = 409;
+        throw error;
+      }
+    }
+  }
+
   if (existingLock && existingLock.inspector !== inspectorName) {
     if (nowTs - existingLock.timestamp < CLAIM_TIMEOUT_MS) {
-      const error = new Error(`该设备已被 ${existingLock.inspector} 领取`);
+      const error = new Error(`该设备已被 ${existingLock.inspector} 领取，请选择其他任务`);
       error.status = 409;
       throw error;
     }
@@ -451,6 +467,16 @@ function releaseTask(device, inspectorName) {
 function getWorkstationTasks(store, role, inspector) {
   const priorityOrder = { high: 0, medium: 1, low: 2 };
   const nowTs = Date.now();
+
+  for (const device of store.devices) {
+    if (device.status === "received" && device.assignedTo && device.claimedAt) {
+      const claimedTs = new Date(device.claimedAt).getTime();
+      if (nowTs - claimedTs > CLAIM_TIMEOUT_MS) {
+        device.assignedTo = null;
+        device.claimedAt = null;
+      }
+    }
+  }
 
   for (const [id, lock] of claimLocks.entries()) {
     if (nowTs - lock.timestamp > CLAIM_TIMEOUT_MS) {

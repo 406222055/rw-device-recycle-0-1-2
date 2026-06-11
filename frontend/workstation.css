@@ -333,6 +333,26 @@
   color: var(--muted);
 }
 
+.ws-task-assigned {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fef3c7;
+  color: #92400e;
+  display: inline-block;
+  margin: 6px 0;
+}
+
+.ws-task-assigned.mine {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.ws-task-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .ws-task-actions {
   display: flex;
   gap: 8px;

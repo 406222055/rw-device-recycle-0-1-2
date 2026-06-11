@@ -2,7 +2,10 @@ const state = {
   status: "all",
   keyword: "",
   devices: [],
-  selectedId: null
+  selectedId: null,
+  pendingAction: null,
+  pendingInspector: null,
+  fromWorkstation: false
 };
 
 function getUrlParam(name) {
@@ -219,8 +222,11 @@ function renderQuote(inspection) {
 }
 
 function renderInspectionForm(device) {
+  const inspectorValue = state.pendingInspector || device.assignedTo || "质检员 A";
+  const highlightClass = state.pendingAction === "process" ? "form-highlight" : "";
   return `
-    <form class="inline-form" data-form="inspection" data-id="${device.id}">
+    <form class="inline-form ${highlightClass}" data-form="inspection" data-id="${device.id}" id="inspectionForm">
+      ${state.fromWorkstation && state.pendingAction === "process" ? `<div class="action-hint">💡 从工作台跳转，请完成质检后提交</div>` : ""}
       <div class="two-cols">
         <label>
           屏幕
@@ -270,7 +276,7 @@ function renderInspectionForm(device) {
       <div class="two-cols">
         <label>
           质检员
-          <input name="inspector" required value="质检员 A" />
+          <input name="inspector" required value="${inspectorValue}" />
         </label>
         <label class="checkbox-line">
           <input name="hasRepairLock" type="checkbox" value="true" />
@@ -290,7 +296,7 @@ function renderDecisionArea(device) {
   if (!device.inspection || device.decision) {
     if (!device.decision) return "";
     return `
-      <div class="section-line">
+      <div class="section-line" id="decisionArea">
         <h4>客户确认</h4>
         <p class="meta-line">
           ${device.decision.decision === "accept" ? "客户接受报价" : "客户拒绝报价"} ·
@@ -301,9 +307,11 @@ function renderDecisionArea(device) {
     `;
   }
 
+  const highlightClass = state.pendingAction === "decision" ? "form-highlight" : "";
   return `
-    <div class="section-line">
+    <div class="section-line ${highlightClass}" id="decisionArea">
       <h4>客户确认</h4>
+      ${state.fromWorkstation && state.pendingAction === "decision" ? `<div class="action-hint">💡 从工作台跳转，请处理客户确认</div>` : ""}
       <div class="action-row">
         <button class="secondary-btn" data-action="accept" data-id="${device.id}">接受回收</button>
         <button class="danger-btn" data-action="reject" data-id="${device.id}">拒绝报价</button>
@@ -319,7 +327,7 @@ function renderListingArea(device) {
       (device.decision?.finalPrice || 0) -
       device.inventory.refurbishCost;
     return `
-      <div class="section-line">
+      <div class="section-line" id="listingArea">
         <h4>入库上架</h4>
         <div class="quote-box">
           <div class="quote-item"><span>翻新成本</span><strong>${money(device.inventory.refurbishCost)}</strong></div>
@@ -332,10 +340,12 @@ function renderListingArea(device) {
   }
 
   if (device.status !== "recycled") return "";
+  const highlightClass = state.pendingAction === "store" ? "form-highlight" : "";
   return `
-    <div class="section-line">
+    <div class="section-line ${highlightClass}" id="listingArea">
       <h4>入库上架</h4>
-      <form class="inline-form" data-form="listing" data-id="${device.id}">
+      ${state.fromWorkstation && state.pendingAction === "store" ? `<div class="action-hint">💡 从工作台跳转，请完成入库上架操作</div>` : ""}
+      <form class="inline-form" data-form="listing" data-id="${device.id}" id="listingForm">
         <div class="two-cols">
           <label>
             翻新成本
@@ -371,6 +381,10 @@ async function load() {
   state.devices = devices;
 
   const urlDeviceId = getUrlParam("deviceId");
+  state.pendingAction = getUrlParam("action");
+  state.pendingInspector = getUrlParam("inspector");
+  state.fromWorkstation = getUrlParam("fromWorkstation") === "1";
+
   if (urlDeviceId && devices.some((d) => d.id === urlDeviceId)) {
     state.selectedId = urlDeviceId;
   } else if (state.selectedId && !devices.some((device) => device.id === state.selectedId)) {
@@ -384,6 +398,10 @@ async function load() {
   renderList();
   const selected = devices.find((device) => device.id === state.selectedId);
   renderDetail(selected);
+
+  if (state.pendingAction && selected) {
+    setTimeout(() => focusActionArea(state.pendingAction, selected), 150);
+  }
 }
 
 async function submitCreate(event) {
@@ -490,5 +508,36 @@ els.todayText.textContent = new Date().toLocaleDateString("zh-CN", {
   day: "numeric",
   weekday: "long"
 });
+
+function focusActionArea(action, device) {
+  let targetId = null;
+  if (action === "process" && device.status === "received" && !device.inspection) {
+    targetId = "inspectionForm";
+  } else if (action === "store" && device.status === "recycled") {
+    targetId = "listingForm";
+  } else if (action === "decision" && device.inspection && !device.decision) {
+    targetId = "decisionArea";
+  } else if (action === "handover") {
+    targetId = device.status === "received" ? "inspectionForm" : "detailPanel";
+  }
+
+  if (!targetId) targetId = "detailPanel";
+
+  const target = document.getElementById(targetId);
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (targetId === "inspectionForm") {
+      const firstInput = target.querySelector("select, input, textarea");
+      if (firstInput) firstInput.focus();
+    } else if (targetId === "listingForm") {
+      const firstInput = target.querySelector("input");
+      if (firstInput) firstInput.focus();
+    }
+  }
+
+  state.pendingAction = null;
+  state.pendingInspector = null;
+  state.fromWorkstation = false;
+}
 
 load().catch((error) => showToast(error.message));
