@@ -1,0 +1,99 @@
+{
+  "devices": [
+    {
+      "id": "84d36d30-b9a6-41ed-9be7-2066d44c3d87",
+      "code": "DR-260610-001",
+      "category": "phone",
+      "brand": "Apple",
+      "model": "iPhone 14 Pro 256G",
+      "serialNumber": "IP14P-DEMO-001",
+      "sourceChannel": "门店到店",
+      "ownerName": "陈先生",
+      "ownerPhone": "13800001111",
+      "expectedPrice": 3600,
+      "accessories": [
+        "原装盒",
+        "数据线"
+      ],
+      "issueDescription": "屏幕轻微划痕，电池健康 86%",
+      "status": "recycled",
+      "createdAt": "2026-06-10T10:36:15.628Z",
+      "updatedAt": "2026-06-10T11:56:38.016Z",
+      "inspection": {
+        "screenCondition": "visible",
+        "batteryCondition": "service",
+        "bodyCondition": "worn",
+        "functionCondition": "normal",
+        "hasRepairLock": false,
+        "missingAccessories": 1,
+        "repairCost": 120,
+        "notes": "Face ID 正常，摄像头无进灰。",
+        "score": 78,
+        "grade": "B",
+        "quotePrice": 2750,
+        "riskFlags": [
+          "屏幕划痕",
+          "电池需关注"
+        ],
+        "inspector": "质检员 A",
+        "inspectedAt": "2026-06-10T10:36:15.628Z"
+      },
+      "decision": {
+        "decision": "accept",
+        "finalPrice": 2750,
+        "note": "",
+        "decidedAt": "2026-06-10T11:56:38.016Z"
+      },
+      "inventory": null
+    },
+    {
+      "id": "df9c2d4c-ff16-483c-bd9b-4f4288afbe76",
+      "code": "DR-260610-002",
+      "category": "laptop",
+      "brand": "ThinkPad",
+      "model": "X1 Carbon Gen 10",
+      "serialNumber": "SN-TEST-183826",
+      "sourceChannel": "??????",
+      "ownerName": "????",
+      "ownerPhone": "13900002222",
+      "expectedPrice": 4200,
+      "accessories": [
+        "?????",
+        "???"
+      ],
+      "issueDescription": "??????,????????",
+      "status": "listed",
+      "createdAt": "2026-06-10T10:38:26.695Z",
+      "updatedAt": "2026-06-10T10:38:26.774Z",
+      "inspection": {
+        "screenCondition": "none",
+        "batteryCondition": "service",
+        "bodyCondition": "worn",
+        "functionCondition": "normal",
+        "hasRepairLock": false,
+        "missingAccessories": 0,
+        "repairCost": 260,
+        "notes": "?????,??????,?????",
+        "score": 86,
+        "grade": "B",
+        "quotePrice": 4220,
+        "riskFlags": [],
+        "inspector": "??? B",
+        "inspectedAt": "2026-06-10T10:38:26.772Z"
+      },
+      "decision": {
+        "decision": "accept",
+        "finalPrice": 4220,
+        "note": "????????",
+        "decidedAt": "2026-06-10T10:38:26.773Z"
+      },
+      "inventory": {
+        "refurbishCost": 180,
+        "targetPrice": 5200,
+        "channel": "??????",
+        "inventoryStatus": "listed",
+        "listedAt": "2026-06-10T10:38:26.774Z"
+      }
+    }
+  ]
+}
