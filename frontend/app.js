@@ -5,6 +5,11 @@ const state = {
   selectedId: null
 };
 
+function getUrlParam(name) {
+  const params = new URLSearchParams(window.location.search);
+  return params.get(name);
+}
+
 const statusLabels = {
   received: "待质检",
   quoted: "待确认",
@@ -364,7 +369,11 @@ async function load() {
   ]);
 
   state.devices = devices;
-  if (state.selectedId && !devices.some((device) => device.id === state.selectedId)) {
+
+  const urlDeviceId = getUrlParam("deviceId");
+  if (urlDeviceId && devices.some((d) => d.id === urlDeviceId)) {
+    state.selectedId = urlDeviceId;
+  } else if (state.selectedId && !devices.some((device) => device.id === state.selectedId)) {
     state.selectedId = devices[0]?.id || null;
   }
   if (!state.selectedId && devices[0]) {

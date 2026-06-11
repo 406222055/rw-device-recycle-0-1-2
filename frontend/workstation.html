@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>操作员工作台 - 二手电子设备质检回收系统</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./workstation.css" />
+  </head>
+  <body>
+    <div class="ws-app">
+      <header class="ws-header">
+        <div class="ws-brand">
+          <div class="ws-brand-mark">DR</div>
+          <div>
+            <h1>操作员工作台</h1>
+            <p>二手电子设备质检回收系统</p>
+          </div>
+        </div>
+        <div class="ws-header-actions">
+          <a href="./index.html" class="ws-back-link">← 返回主页面</a>
+        </div>
+      </header>
+
+      <section class="ws-toolbar">
+        <div class="ws-role-switch">
+          <span class="ws-role-label">当前身份：</span>
+          <div class="ws-role-tabs">
+            <button class="ws-role-tab active" data-role="receiver">收货员</button>
+            <button class="ws-role-tab" data-role="inspector">质检员</button>
+          </div>
+        </div>
+        <div class="ws-inspector-input" id="inspectorInput">
+          <label>
+            质检员姓名
+            <input id="inspectorName" placeholder="请输入姓名" value="质检员 A" />
+          </label>
+        </div>
+        <div class="ws-stats">
+          <div class="ws-stat-card">
+            <span>今日已完成</span>
+            <strong id="todayCompleted">0</strong>
+          </div>
+        </div>
+        <button class="ws-refresh-btn" id="refreshBtn">
+          <span>↻</span> 刷新
+        </button>
+      </section>
+
+      <main class="ws-content">
+        <section class="ws-queues" id="receiverView">
+          <div class="ws-queue">
+            <div class="ws-queue-header">
+              <h2>待入库设备</h2>
+              <span class="ws-queue-count" id="toStoreCount">0 台</span>
+            </div>
+            <div class="ws-task-list" id="toStoreList"></div>
+          </div>
+          <div class="ws-queue">
+            <div class="ws-queue-header">
+              <h2>待移交质检</h2>
+              <span class="ws-queue-count" id="toHandoverCount">0 台</span>
+            </div>
+            <div class="ws-task-list" id="toHandoverList"></div>
+          </div>
+        </section>
+
+        <section class="ws-queues" id="inspectorView" style="display: none">
+          <div class="ws-queue">
+            <div class="ws-queue-header">
+              <h2>我的待处理任务</h2>
+              <span class="ws-queue-count" id="myTasksCount">0 台</span>
+            </div>
+            <div class="ws-task-list" id="myTasksList"></div>
+          </div>
+          <div class="ws-queue">
+            <div class="ws-queue-header">
+              <h2>待领取任务池</h2>
+              <span class="ws-queue-count" id="availableCount">0 台</span>
+            </div>
+            <div class="ws-task-list" id="availableList"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="./workstation.js"></script>
+  </body>
+</html>

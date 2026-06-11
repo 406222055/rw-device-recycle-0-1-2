@@ -120,6 +120,39 @@ button {
   font-size: 18px;
 }
 
+.workstation-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  text-decoration: none;
+  transition: all 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.workstation-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(125, 211, 252, 0.4);
+}
+
+.workstation-link span {
+  font-size: 24px;
+}
+
+.workstation-link strong {
+  display: block;
+  font-size: 14px;
+}
+
+.workstation-link p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
 form {
   display: grid;
   gap: 12px;

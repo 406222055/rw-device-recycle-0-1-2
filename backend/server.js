@@ -11,6 +11,9 @@ const frontendRoot = path.join(projectRoot, "frontend");
 const dataDir = path.join(backendRoot, "data");
 const storePath = path.join(dataDir, "storage.json");
 
+const claimLocks = new Map();
+const CLAIM_TIMEOUT_MS = 30 * 60 * 1000;
+
 const STATUS_LABELS = {
   received: "待质检",
   quoted: "待确认",
@@ -160,6 +163,13 @@ function normalizeAccessories(value) {
     .filter(Boolean);
 }
 
+function determinePriority(expectedPrice) {
+  const price = Number(expectedPrice || 0);
+  if (price >= 5000) return "high";
+  if (price >= 2000) return "medium";
+  return "low";
+}
+
 function createDevice(payload, store) {
   required(payload, [
     "category",
@@ -199,6 +209,9 @@ function createDevice(payload, store) {
     accessories: normalizeAccessories(payload.accessories),
     issueDescription: String(payload.issueDescription || "").trim(),
     status: "received",
+    priority: determinePriority(payload.expectedPrice),
+    assignedTo: null,
+    claimedAt: null,
     createdAt,
     updatedAt: createdAt,
     inspection: null,
@@ -268,7 +281,10 @@ function updateInspection(device, payload) {
     inspectedAt
   };
   device.status = "quoted";
+  device.assignedTo = null;
+  device.claimedAt = null;
   device.updatedAt = inspectedAt;
+  claimLocks.delete(device.id);
   return device;
 }
 
@@ -377,6 +393,133 @@ function findDevice(store, id) {
   return store.devices.find((device) => device.id === id);
 }
 
+function claimTask(device, inspectorName) {
+  if (!device) {
+    const error = new Error("设备不存在");
+    error.status = 404;
+    throw error;
+  }
+  if (device.status !== "received") {
+    const error = new Error("只有待质检设备可以领取");
+    error.status = 422;
+    throw error;
+  }
+
+  const nowTs = Date.now();
+  const existingLock = claimLocks.get(device.id);
+
+  if (existingLock && existingLock.inspector !== inspectorName) {
+    if (nowTs - existingLock.timestamp < CLAIM_TIMEOUT_MS) {
+      const error = new Error(`该设备已被 ${existingLock.inspector} 领取`);
+      error.status = 409;
+      throw error;
+    }
+  }
+
+  claimLocks.set(device.id, {
+    inspector: inspectorName,
+    timestamp: nowTs
+  });
+
+  device.assignedTo = inspectorName;
+  device.claimedAt = now();
+  device.updatedAt = now();
+  return device;
+}
+
+function releaseTask(device, inspectorName) {
+  if (!device) {
+    const error = new Error("设备不存在");
+    error.status = 404;
+    throw error;
+  }
+
+  const lock = claimLocks.get(device.id);
+  if (lock && lock.inspector !== inspectorName) {
+    const error = new Error("该任务不属于你，无法释放");
+    error.status = 403;
+    throw error;
+  }
+
+  claimLocks.delete(device.id);
+  device.assignedTo = null;
+  device.claimedAt = null;
+  device.updatedAt = now();
+  return device;
+}
+
+function getWorkstationTasks(store, role, inspector) {
+  const priorityOrder = { high: 0, medium: 1, low: 2 };
+  const nowTs = Date.now();
+
+  for (const [id, lock] of claimLocks.entries()) {
+    if (nowTs - lock.timestamp > CLAIM_TIMEOUT_MS) {
+      claimLocks.delete(id);
+      const device = store.devices.find((d) => d.id === id);
+      if (device) {
+        device.assignedTo = null;
+        device.claimedAt = null;
+      }
+    }
+  }
+
+  if (role === "receiver") {
+    const toStore = store.devices.filter((d) => d.status === "recycled");
+    const toHandover = store.devices.filter((d) => d.status === "received");
+
+    const sortByPriority = (a, b) => {
+      const pa = priorityOrder[a.priority] ?? 2;
+      const pb = priorityOrder[b.priority] ?? 2;
+      if (pa !== pb) return pa - pb;
+      return new Date(a.createdAt) - new Date(b.createdAt);
+    };
+
+    return {
+      toStore: toStore.sort(sortByPriority),
+      toHandover: toHandover.sort(sortByPriority),
+      completedToday: store.devices.filter((d) => {
+        if (!d.inventory?.listedAt) return false;
+        const listedDate = new Date(d.inventory.listedAt).toDateString();
+        return listedDate === new Date().toDateString();
+      }).length
+    };
+  }
+
+  if (role === "inspector") {
+    const inspectorName = inspector || "";
+    const myTasks = store.devices.filter(
+      (d) => d.status === "received" && d.assignedTo === inspectorName
+    );
+    const available = store.devices.filter(
+      (d) => d.status === "received" && !d.assignedTo
+    );
+
+    const sortByPriority = (a, b) => {
+      const pa = priorityOrder[a.priority] ?? 2;
+      const pb = priorityOrder[b.priority] ?? 2;
+      if (pa !== pb) return pa - pb;
+      return new Date(a.createdAt) - new Date(b.createdAt);
+    };
+
+    const completedToday = store.devices.filter((d) => {
+      if (!d.inspection?.inspectedAt) return false;
+      if (d.inspection.inspector !== inspectorName) return false;
+      const inspectDate = new Date(d.inspection.inspectedAt).toDateString();
+      return inspectDate === new Date().toDateString();
+    }).length;
+
+    return {
+      myTasks: myTasks.sort(sortByPriority),
+      available: available.sort(sortByPriority),
+      completedToday
+    };
+  }
+
+  const error = new Error("角色不合法");
+  error.status = 400;
+  throw error;
+}
+
 async function handleApi(req, res, url) {
   const store = readStore();
   const parts = url.pathname.split("/").filter(Boolean);
@@ -404,6 +547,39 @@ async function handleApi(req, res, url) {
       writeStore(store);
       sendJson(res, 201, device);
       return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/workstation/tasks") {
+      const role = url.searchParams.get("role") || "";
+      const inspector = url.searchParams.get("inspector") || "";
+      sendJson(res, 200, getWorkstationTasks(store, role, inspector));
+      return;
+    }
+
+    if (parts[0] === "api" && parts[1] === "workstation" && parts[2] === "tasks" && parts[3]) {
+      const device = findDevice(store, parts[3]);
+
+      if (req.method === "POST" && parts[4] === "claim") {
+        const payload = await readJson(req);
+        const inspectorName = String(payload.inspector || "").trim();
+        if (!inspectorName) {
+          sendError(res, 400, "请提供质检员姓名");
+          return;
+        }
+        claimTask(device, inspectorName);
+        writeStore(store);
+        sendJson(res, 200, device);
+        return;
+      }
+
+      if (req.method === "POST" && parts[4] === "release") {
+        const payload = await readJson(req);
+        const inspectorName = String(payload.inspector || "").trim();
+        releaseTask(device, inspectorName);
+        writeStore(store);
+        sendJson(res, 200, device);
+        return;
+      }
     }
 
     if (parts[0] === "api" && parts[1] === "devices" && parts[2]) {

@@ -94,6 +94,83 @@
         "inventoryStatus": "listed",
         "listedAt": "2026-06-10T10:38:26.774Z"
       }
+    },
+    {
+      "id": "4138c52c-5ec2-43eb-b507-d238d3ec5fe7",
+      "code": "DR-260611-003",
+      "category": "phone",
+      "brand": "Apple",
+      "model": "iPhone 13 Pro",
+      "serialNumber": "SN-WS-001",
+      "sourceChannel": "????",
+      "ownerName": "??",
+      "ownerPhone": "13800001111",
+      "expectedPrice": 4500,
+      "accessories": [
+        "???",
+        "???"
+      ],
+      "issueDescription": "??????",
+      "status": "received",
+      "priority": "medium",
+      "assignedTo": null,
+      "claimedAt": null,
+      "createdAt": "2026-06-11T11:08:56.838Z",
+      "updatedAt": "2026-06-11T11:28:21.861Z",
+      "inspection": null,
+      "decision": null,
+      "inventory": null
+    },
+    {
+      "id": "2387ecd1-c39f-44e0-a184-2bcc30bd999a",
+      "code": "DR-260611-004",
+      "category": "laptop",
+      "brand": "MacBook",
+      "model": "MacBook Pro 14",
+      "serialNumber": "SN-WS-002",
+      "sourceChannel": "????",
+      "ownerName": "??",
+      "ownerPhone": "13900002222",
+      "expectedPrice": 12000,
+      "accessories": [
+        "???",
+        "???"
+      ],
+      "issueDescription": "????",
+      "status": "received",
+      "priority": "high",
+      "assignedTo": "??? A",
+      "claimedAt": "2026-06-11T11:22:46.982Z",
+      "createdAt": "2026-06-11T11:08:56.865Z",
+      "updatedAt": "2026-06-11T11:22:46.982Z",
+      "inspection": null,
+      "decision": null,
+      "inventory": null
+    },
+    {
+      "id": "d084d973-c7db-42a2-993b-4db8d1ae6ffc",
+      "code": "DR-260611-005",
+      "category": "headphone",
+      "brand": "Sony",
+      "model": "WH-1000XM4",
+      "serialNumber": "SN-WS-003",
+      "sourceChannel": "????",
+      "ownerName": "??",
+      "ownerPhone": "13700003333",
+      "expectedPrice": 800,
+      "accessories": [
+        "???"
+      ],
+      "issueDescription": "????",
+      "status": "received",
+      "priority": "low",
+      "assignedTo": "??? A",
+      "claimedAt": "2026-06-11T11:09:58.678Z",
+      "createdAt": "2026-06-11T11:08:56.868Z",
+      "updatedAt": "2026-06-11T11:09:58.678Z",
+      "inspection": null,
+      "decision": null,
+      "inventory": null
     }
   ]
 }
