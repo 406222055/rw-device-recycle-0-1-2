@@ -432,6 +432,7 @@ async function submitInspection(form) {
     body: JSON.stringify(payload)
   });
   showToast("报价已生成");
+  notifyWorkstation();
   await load();
 }
 
@@ -445,6 +446,7 @@ async function submitListing(form) {
     body: JSON.stringify(payload)
   });
   showToast("设备已上架");
+  notifyWorkstation();
   await load();
 }
 
@@ -454,7 +456,16 @@ async function submitDecision(id, decision) {
     body: JSON.stringify({ decision })
   });
   showToast(decision === "accept" ? "已进入回收入库" : "已标记为拒绝");
+  notifyWorkstation();
   await load();
+}
+
+function notifyWorkstation() {
+  try {
+    const key = "workstation_refresh_" + Date.now();
+    localStorage.setItem(key, "1");
+    localStorage.removeItem(key);
+  } catch (e) {}
 }
 
 els.createForm.addEventListener("submit", submitCreate);

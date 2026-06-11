@@ -409,37 +409,27 @@ function claimTask(device, inspectorName) {
   const existingLock = claimLocks.get(device.id);
 
   if (device.assignedTo && device.assignedTo !== inspectorName) {
-    if (existingLock && nowTs - existingLock.timestamp < CLAIM_TIMEOUT_MS) {
-      const error = new Error(`该设备已被 ${device.assignedTo} 领取，请选择其他任务`);
-      error.status = 409;
-      throw error;
-    }
-    if (!existingLock && device.claimedAt) {
-      const claimedTs = new Date(device.claimedAt).getTime();
-      if (nowTs - claimedTs < CLAIM_TIMEOUT_MS) {
-        const error = new Error(`该设备已被 ${device.assignedTo} 领取，请选择其他任务`);
-        error.status = 409;
-        throw error;
-      }
-    }
+    const error = new Error(`该设备已被 ${device.assignedTo} 领取，请选择其他任务`);
+    error.status = 409;
+    throw error;
   }
 
   if (existingLock && existingLock.inspector !== inspectorName) {
-    if (nowTs - existingLock.timestamp < CLAIM_TIMEOUT_MS) {
-      const error = new Error(`该设备已被 ${existingLock.inspector} 领取，请选择其他任务`);
-      error.status = 409;
-      throw error;
-    }
+    const error = new Error(`该设备已被 ${existingLock.inspector} 领取，请选择其他任务`);
+    error.status = 409;
+    throw error;
   }
 
-  claimLocks.set(device.id, {
-    inspector: inspectorName,
-    timestamp: nowTs
-  });
+  if (!device.assignedTo) {
+    claimLocks.set(device.id, {
+      inspector: inspectorName,
+      timestamp: nowTs
+    });
+    device.assignedTo = inspectorName;
+    device.claimedAt = now();
+    device.updatedAt = now();
+  }
 
-  device.assignedTo = inspectorName;
-  device.claimedAt = now();
-  device.updatedAt = now();
   return device;
 }
 
@@ -447,6 +437,12 @@ function releaseTask(device, inspectorName) {
   if (!device) {
     const error = new Error("设备不存在");
     error.status = 404;
+    throw error;
+  }
+
+  if (device.assignedTo && device.assignedTo !== inspectorName) {
+    const error = new Error(`该任务由 ${device.assignedTo} 负责，无法释放`);
+    error.status = 403;
     throw error;
   }
 
@@ -468,24 +464,9 @@ function getWorkstationTasks(store, role, inspector) {
   const priorityOrder = { high: 0, medium: 1, low: 2 };
   const nowTs = Date.now();
 
-  for (const device of store.devices) {
-    if (device.status === "received" && device.assignedTo && device.claimedAt) {
-      const claimedTs = new Date(device.claimedAt).getTime();
-      if (nowTs - claimedTs > CLAIM_TIMEOUT_MS) {
-        device.assignedTo = null;
-        device.claimedAt = null;
-      }
-    }
-  }
-
   for (const [id, lock] of claimLocks.entries()) {
     if (nowTs - lock.timestamp > CLAIM_TIMEOUT_MS) {
       claimLocks.delete(id);
-      const device = store.devices.find((d) => d.id === id);
-      if (device) {
-        device.assignedTo = null;
-        device.claimedAt = null;
-      }
     }
   }
 

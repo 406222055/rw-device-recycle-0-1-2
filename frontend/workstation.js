@@ -338,6 +338,22 @@ els.availableList.addEventListener("click", handleCardClick);
 
 setInterval(() => {
   loadTasks();
-}, 30000);
+}, 10000);
+
+window.addEventListener("focus", () => {
+  loadTasks();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    loadTasks();
+  }
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.key && event.key.startsWith("workstation_refresh_")) {
+    loadTasks();
+  }
+});
 
 loadTasks();
